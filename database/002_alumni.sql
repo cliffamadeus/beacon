@@ -60,21 +60,3 @@ CREATE TABLE IF NOT EXISTS alumni (
     INDEX idx_alumni_institute  (institute),
     INDEX idx_alumni_program    (program_graduated)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
-INSERT INTO alumni
-    (old_school_id, first_name, middle_name, last_name, name_extension,
-     email, board_resolution_no, institute, program_graduated)
-VALUES
-    ('2019-0001', 'Juan', 'Santos', 'Dela Cruz', NULL,
-     'juan@example.com', 'BR-2019-045', 'Institute of Engineering', 'BS Civil Engineering'),
-    ('2019-0002', 'Maria', 'Lopez', 'Reyes', 'Jr.',
-     'maria@example.com', 'BR-2019-046', 'Institute of Education', 'BS Education')
-ON DUPLICATE KEY UPDATE
-    first_name          = VALUES(first_name),
-    middle_name         = VALUES(middle_name),
-    last_name           = VALUES(last_name),
-    name_extension      = VALUES(name_extension),
-    email               = VALUES(email),
-    board_resolution_no = VALUES(board_resolution_no),
-    institute           = VALUES(institute),
-    program_graduated   = VALUES(program_graduated);
