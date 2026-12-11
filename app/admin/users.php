@@ -17,7 +17,7 @@ $action = $_GET['action'] ?? '';
 //-----------------------------------------------------------
 
 // Fetch users
-if ($section === 'users') {
+if ($section === 'users' && $action !== 'view') {
     $stmt = $pdo->query("
         SELECT *
         FROM users
@@ -25,6 +25,60 @@ if ($section === 'users') {
     ");
 
     $users = $stmt->fetchAll();
+}
+
+// Fetch specific user details for VIEW
+if ($section === 'users' && $action === 'view') {
+    $userId = (int) ($_GET['id'] ?? 0);
+
+    // 1. Core User Data
+    $stmt = $pdo->prepare("SELECT * FROM users WHERE user_id = ?");
+    $stmt->execute([$userId]);
+    $viewUser = $stmt->fetch();
+
+    if (!$viewUser) {
+        $_SESSION['alert'] = 'User not found.';
+        header("Location: users.php?section=users");
+        exit;
+    }
+
+    // 2. Alumni Data (if exists)
+    $stmt = $pdo->prepare("SELECT * FROM alumni WHERE user_id = ? LIMIT 1");
+    $stmt->execute([$userId]);
+    $viewAlumni = $stmt->fetch();
+
+    // 3. Assigned Profiles
+    $stmt = $pdo->prepare("
+        SELECT p.profile_label, up.assigned_at, up.assignment_status 
+        FROM user_profiles up
+        JOIN profiles p ON p.profile_id = up.profile_id
+        WHERE up.user_id = ?
+        ORDER BY up.assigned_at DESC
+    ");
+    $stmt->execute([$userId]);
+    $viewProfiles = $stmt->fetchAll();
+
+    // 4. Recent Activity Logs (last 10)
+    $stmt = $pdo->prepare("
+        SELECT activity_log_action, activity_log_status, activity_log_ip_address, activity_log_created_at
+        FROM activity_logs
+        WHERE user_id = ?
+        ORDER BY activity_log_created_at DESC
+        LIMIT 10
+    ");
+    $stmt->execute([$userId]);
+    $viewLogs = $stmt->fetchAll();
+
+    // 5. Recent Sessions (last 5)
+    $stmt = $pdo->prepare("
+        SELECT session_start, session_end, session_duration
+        FROM user_sessions
+        WHERE user_id = ?
+        ORDER BY session_start DESC
+        LIMIT 5
+    ");
+    $stmt->execute([$userId]);
+    $viewSessions = $stmt->fetchAll();
 }
 
 // Fetch pending password reset requests
@@ -615,16 +669,156 @@ if ($section === 'reset_requests' && $action === 'dismiss') {
     <!--USERS SECTION-->
     <?php if ($section === 'users'): ?>
 
-        <h1>Users</h1>
+        <?php if ($action === 'view'): ?>
 
-        <p>
-            <a href="users.php?section=users&action=create">
-                Add User
-            </a>
-        </p>
+            <h2>User Profile: <?= htmlspecialchars($viewUser['user_username']) ?></h2>
+            
+            <p>
+                <a href="users.php?section=users">&larr; Back to User List</a>
+            </p>
 
-        <?php if ($action === 'create'): ?>
+            <!-- 1. Core Information -->
+            <h3>Account Information</h3>
+            <table border="1" cellpadding="8">
+                <tr><th>User ID</th><td><?= (int) $viewUser['user_id'] ?></td></tr>
+                <tr><th>Email</th><td><?= htmlspecialchars($viewUser['user_email']) ?></td></tr>
+                <tr><th>Username</th><td><?= htmlspecialchars($viewUser['user_username']) ?></td></tr>
+                <tr><th>Role</th><td><?= htmlspecialchars($viewUser['user_role']) ?></td></tr>
+                <tr><th>Auth Provider</th><td><?= htmlspecialchars($viewUser['user_auth_provider']) ?></td></tr>
+                <tr><th>Verified</th>
+                    <td>
+                        <?php if ($viewUser['user_verified']): ?>
+                            <strong style="color: green;">Yes</strong>
+                        <?php else: ?>
+                            <strong style="color: red;">No</strong>
+                        <?php endif; ?>
+                    </td>
+                </tr>
+                <tr><th>Must Change Password</th>
+                    <td>
+                        <?php if ($viewUser['user_must_change_password']): ?>
+                            <strong style="color: orange;">Yes</strong>
+                        <?php else: ?>
+                            No
+                        <?php endif; ?>
+                    </td>
+                </tr>
+                <tr><th>Created At</th><td><?= htmlspecialchars($viewUser['user_created_at']) ?></td></tr>
+                <tr><th>Updated At</th><td><?= htmlspecialchars($viewUser['user_updated_at']) ?></td></tr>
+            </table>
 
+            <!-- 2. Alumni Information (Conditional) -->
+            <?php if ($viewAlumni): ?>
+                <h3>Alumni Details</h3>
+                <table border="1" cellpadding="8">
+                    <tr><th>Old School ID</th><td><?= htmlspecialchars($viewAlumni['old_school_id']) ?></td></tr>
+                    <tr><th>Full Name</th><td>
+                        <?= htmlspecialchars(trim(
+                            $viewAlumni['first_name'] . ' ' . 
+                            ($viewAlumni['middle_name'] ?? '') . ' ' . 
+                            $viewAlumni['last_name'] . 
+                            (!empty($viewAlumni['name_extension']) ? ' ' . $viewAlumni['name_extension'] : '')
+                        )) ?>
+                    </td></tr>
+                    <tr><th>Email</th><td><?= htmlspecialchars($viewAlumni['email'] ?? '—') ?></td></tr>
+                    <tr><th>Institute</th><td><?= htmlspecialchars($viewAlumni['institute'] ?? '—') ?></td></tr>
+                    <tr><th>Program Graduated</th><td><?= htmlspecialchars($viewAlumni['program_graduated'] ?? '—') ?></td></tr>
+                    <tr><th>Board Resolution No</th><td><?= htmlspecialchars($viewAlumni['board_resolution_no'] ?? '—') ?></td></tr>
+                </table>
+            <?php endif; ?>
+
+            <!-- 3. Assigned Profiles -->
+            <h3>Assigned Profiles</h3>
+            <?php if (empty($viewProfiles)): ?>
+                <p>No profiles assigned.</p>
+            <?php else: ?>
+                <table border="1" cellpadding="8">
+                    <thead>
+                        <tr>
+                            <th>Profile</th>
+                            <th>Assigned At</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($viewProfiles as $prof): ?>
+                            <tr>
+                                <td><?= htmlspecialchars($prof['profile_label']) ?></td>
+                                <td><?= htmlspecialchars($prof['assigned_at']) ?></td>
+                                <td>
+                                    <?php if ($prof['assignment_status'] === 'active'): ?>
+                                        <strong style="color: green;">Active</strong>
+                                    <?php else: ?>
+                                        <em style="color: gray;">Revoked</em>
+                                    <?php endif; ?>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            <?php endif; ?>
+
+            <!-- 4. Recent Activity Logs -->
+            <h3>Recent Activity (Last 10)</h3>
+            <?php if (empty($viewLogs)): ?>
+                <p>No activity logged.</p>
+            <?php else: ?>
+                <table border="1" cellpadding="8">
+                    <thead>
+                        <tr>
+                            <th>Action</th>
+                            <th>Status</th>
+                            <th>IP Address</th>
+                            <th>Timestamp</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($viewLogs as $log): ?>
+                            <tr>
+                                <td><code><?= htmlspecialchars($log['activity_log_action']) ?></code></td>
+                                <td>
+                                    <?php if ($log['activity_log_status'] === 'success'): ?>
+                                        <span style="color: green;">Success</span>
+                                    <?php else: ?>
+                                        <span style="color: red;">Failed</span>
+                                    <?php endif; ?>
+                                </td>
+                                <td><?= htmlspecialchars($log['activity_log_ip_address'] ?? '—') ?></td>
+                                <td><?= htmlspecialchars($log['activity_log_created_at']) ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            <?php endif; ?>
+
+            <!-- 5. Recent Sessions -->
+            <h3>Recent Sessions (Last 5)</h3>
+            <?php if (empty($viewSessions)): ?>
+                <p>No recent sessions.</p>
+            <?php else: ?>
+                <table border="1" cellpadding="8">
+                    <thead>
+                        <tr>
+                            <th>Start Time</th>
+                            <th>End Time</th>
+                            <th>Duration (sec)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($viewSessions as $sess): ?>
+                            <tr>
+                                <td><?= htmlspecialchars($sess['session_start']) ?></td>
+                                <td><?= $sess['session_end'] ? htmlspecialchars($sess['session_end']) : '<em style="color: green;">Active</em>' ?></td>
+                                <td><?= $sess['session_duration'] ?? '—' ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            <?php endif; ?>
+
+        <?php elseif ($action === 'create'): ?>
+
+            <h1>Users</h1>
             <h2>Add User</h2>
 
             <form method="POST">
@@ -669,6 +863,7 @@ if ($section === 'reset_requests' && $action === 'dismiss') {
 
         <?php elseif ($action === 'update'): ?>
 
+            <h1>Users</h1>
             <h2>Update User</h2>
 
             <form method="POST">
@@ -718,6 +913,7 @@ if ($section === 'reset_requests' && $action === 'dismiss') {
             </form>
         <?php elseif ($action === 'delete'): ?>
 
+            <h1>Users</h1>
             <h2>Confirm User Deletion</h2>
 
             <p>
@@ -765,6 +961,7 @@ if ($section === 'reset_requests' && $action === 'dismiss') {
 
         <?php elseif ($action === 'reset_password'): ?>
 
+            <h1>Users</h1>
             <h2>Reset Password</h2>
 
             <p>
@@ -793,6 +990,13 @@ if ($section === 'reset_requests' && $action === 'dismiss') {
             </form>
 
         <?php else: ?>
+
+            <h1>Users</h1>
+            <p>
+                <a href="users.php?section=users&action=create">
+                    Add User
+                </a>
+            </p>
 
             <table border="1" cellpadding="8">
                 <thead>
@@ -832,6 +1036,8 @@ if ($section === 'reset_requests' && $action === 'dismiss') {
                                 <?= htmlspecialchars($user['user_created_at']) ?>
                             </td>
                             <td>
+                                <a href="users.php?section=users&action=view&id=<?= $user['user_id'] ?>"><strong>View</strong></a>
+                                |
                                 <a href="users.php?section=users&action=update&id=<?= $user['user_id'] ?>">Edit</a>
                                 |
                                 <a href="users.php?section=users&action=reset_password&id=<?= $user['user_id'] ?>">Reset Password</a>
