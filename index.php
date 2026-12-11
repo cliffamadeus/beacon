@@ -2,7 +2,12 @@
 require_once 'config/config.php';
 
 if (isset($_SESSION['user_id'])) {
-    header('Location: ' . BASE_URL . '/app/' . $_SESSION['user_role'] . '/index.php');
+    // If already logged in, route them to the correct dashboard
+    if (hasProfile($pdo, $_SESSION['user_id'], 'alumni')) {
+        header('Location: ' . BASE_URL . '/root/alumni/index.php');
+    } else {
+        header('Location: ' . BASE_URL . '/app/' . $_SESSION['user_role'] . '/index.php');
+    }
     exit;
 }
 
@@ -26,8 +31,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $result = loginUser($pdo, $login, $password);
 
         if ($result === true) {
-
-            header('Location: ' . BASE_URL . '/app/' . $_SESSION['user_role'] . '/index.php');
+            
+            // Check if the user is an alumni
+            if (hasProfile($pdo, $_SESSION['user_id'], 'alumni')) {
+                header('Location: ' . BASE_URL . '/root/alumni/index.php');
+            } else {
+                header('Location: ' . BASE_URL . '/app/' . $_SESSION['user_role'] . '/index.php');
+            }
             exit;
 
         } elseif ($result === 'must_change_password') {
@@ -56,6 +66,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $error = 'Invalid Login Credentials';
         }
     }
+}
+
+/**
+ * Helper to check if a user has an active profile assigned.
+ * 
+ * @param PDO $pdo
+ * @param int $userId
+ * @param string $profileKey
+ * @return bool
+ */
+function hasProfile(PDO $pdo, int $userId, string $profileKey): bool
+{
+    $stmt = $pdo->prepare("
+        SELECT 1 
+        FROM user_profiles up
+        JOIN profiles p ON p.profile_id = up.profile_id
+        WHERE up.user_id = ? 
+          AND p.profile_key = ? 
+          AND up.assignment_status = 'active'
+        LIMIT 1
+    ");
+    $stmt->execute([$userId, $profileKey]);
+    return (bool) $stmt->fetchColumn();
 }
 ?>
 <!DOCTYPE html>
