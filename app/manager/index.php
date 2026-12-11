@@ -213,7 +213,8 @@ if ($section === 'team' && $action === 'invite' && $_SERVER['REQUEST_METHOD'] ==
 
     <nav>
         <a href="index.php?section=profiles">Profiles</a> |
-        <a href="index.php?section=team">My Team</a>
+        <a href="index.php?section=team">My Team</a>   |
+        <a href="alumni.php">Alumni Management</a>
     </nav>
 
     <hr>
