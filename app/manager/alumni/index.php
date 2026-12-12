@@ -155,10 +155,7 @@ if ($section === 'add' && $action === 'save' && $_SERVER['REQUEST_METHOD'] === '
     <h1>Manager Panel — Alumni</h1>
 
     <nav>
-        <a href="../index.php">Back to Dashboard</a> |
-        <a href="index.php">Alumni Registry</a> |
-        <a href="employment-survey.php">Employment Surveys</a> |
-        <a href="import.php">Import CSV</a>
+        <a href="../index.php">Back to Dashboard</a>
     </nav>
 
     <hr>
@@ -169,9 +166,11 @@ if ($section === 'add' && $action === 'save' && $_SERVER['REQUEST_METHOD'] === '
     <?php if ($section === 'list'): ?>
 
         <h2>Alumni Registry</h2>
+        
 
         <p>
-            <a href="index.php?section=add">Add Alumni</a>
+            <a href="index.php?section=add">Add Alumni  |</a>
+            <a href="import.php">Import via CSV</a>
         </p>
 
         <?php if (empty($alumniList)): ?>
