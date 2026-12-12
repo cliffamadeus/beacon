@@ -140,6 +140,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                     $message = 'Thank you! Your employment survey has been submitted and locked.';
                 }
 
+                // Record tracer participation for this year
+                updateTracerOnSurveySubmission($pdo, $alumniId, $currentYear, $_SESSION['user_id'], $_SESSION['user_email'] ?? null);
+
                 $pdo->commit();
                 
                 logActivity($pdo, $_SESSION['user_id'], $_SESSION['user_email'] ?? null, 'submit-employment-survey', 'success');

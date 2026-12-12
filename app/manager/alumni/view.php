@@ -81,6 +81,9 @@ if ($action === 'edit' && $_SERVER['REQUEST_METHOD'] === 'POST') {
                     $id,
                 ]);
 
+                // Record tracer profile activity for the current year
+                updateTracerOnProfileUpdate($pdo, $id, null, $_SESSION['user_id'], $_SESSION['user_email'] ?? null);
+
                 $pdo->commit();
                 logActivity($pdo, $_SESSION['user_id'], $_SESSION['user_email'] ?? null, 'edit-alumni', 'success');
                 $_SESSION['alert'] = 'Alumni record updated.';
@@ -178,6 +181,7 @@ if (!$selected) {
         <a href="../index.php">Back to Dashboard</a> |
         <a href="index.php">Alumni Registry</a> |
         <a href="employment-survey.php">Employment Surveys</a> |
+        <a href="tracer-status.php">Tracer Status</a> |
         <a href="import.php">Import CSV</a>
     </nav>
 
