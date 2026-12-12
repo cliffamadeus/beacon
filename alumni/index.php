@@ -1,6 +1,6 @@
 <?php
 
-require 'config/config.php';
+require_once '../config/config.php';
 
 requireRole('user');
 
@@ -115,6 +115,8 @@ if (isset($_SESSION['user_id'])) {
 
     <nav>
         <a href="index.php">Dashboard</a>
+        |
+        <a href="survey.php">Employment Survey</a>
         |
         <a href="index.php?section=reset">Password Reset</a>
     </nav>
