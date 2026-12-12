@@ -5,6 +5,8 @@ if (isset($_SESSION['user_id'])) {
     // If already logged in, route them to the correct dashboard
     if (hasProfile($pdo, $_SESSION['user_id'], 'alumni')) {
         header('Location: ' . BASE_URL . '/root/alumni/index.php');
+    } elseif (getEmployerByUserId($pdo, $_SESSION['user_id'])) {
+        header('Location: ' . BASE_URL . '/root/employer/index.php');
     } else {
         header('Location: ' . BASE_URL . '/app/' . $_SESSION['user_role'] . '/index.php');
     }
@@ -35,6 +37,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             // Check if the user is an alumni
             if (hasProfile($pdo, $_SESSION['user_id'], 'alumni')) {
                 header('Location: ' . BASE_URL . '/root/alumni/index.php');
+            } elseif (getEmployerByUserId($pdo, $_SESSION['user_id'])) {
+                header('Location: ' . BASE_URL . '/root/employer/index.php');
             } else {
                 header('Location: ' . BASE_URL . '/app/' . $_SESSION['user_role'] . '/index.php');
             }

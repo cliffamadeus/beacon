@@ -14,7 +14,8 @@ $stmt = $pdo->prepare("
         s.labor_force_status,
         s.is_aligned_to_program,
         s.wants_more_hours,
-        a.program_graduated
+        a.program_graduated,
+        a.alumni_id
     FROM alumni_employment_surveys s
     JOIN alumni a ON a.alumni_id = s.alumni_id
     WHERE s.survey_year = ?
@@ -86,6 +87,53 @@ $underemploymentRate = $metrics['employed'] > 0 ? round(($metrics['underemployed
 
 // 5. Further Studies Rate (Placeholder: Assuming 10% of NILF are in further studies for this demo)
 $furtherStudiesRate = $totalSurveys > 0 ? round(($metrics['not_in_labor_force'] / $totalSurveys) * 100, 1) : 0; 
+
+// -----------------------------------------------------------
+// Employer-Verified data (from employer_feedback)
+// -----------------------------------------------------------
+$verifiedEmployed = 0;
+$verifiedNotEmployed = 0;
+$verifiedAligned = 0;
+
+$stmt = $pdo->prepare("
+    SELECT f.employment_status, f.is_aligned_to_program
+    FROM employer_feedback f
+    JOIN alumni_employment_surveys s
+        ON s.alumni_id = f.alumni_id
+        AND s.survey_year = ?
+");
+$stmt->execute([$filterYear]);
+$feedbackRows = $stmt->fetchAll();
+
+foreach ($feedbackRows as $row) {
+    if ($row['employment_status'] === 'confirmed_employed') {
+        $verifiedEmployed++;
+        if ($row['is_aligned_to_program']) {
+            $verifiedAligned++;
+        }
+    } elseif ($row['employment_status'] === 'confirmed_not_employed') {
+        $verifiedNotEmployed++;
+    }
+}
+
+$verifiedLaborForce = $verifiedEmployed + $verifiedNotEmployed;
+
+// Employment rate among verified respondents
+$verifiedEmploymentRate = $verifiedLaborForce > 0 ? round(($verifiedEmployed / $verifiedLaborForce) * 100, 1) : 0;
+// Job alignment rate among verified employed
+$verifiedAlignmentRate = $verifiedEmployed > 0 ? round(($verifiedAligned / $verifiedEmployed) * 100, 1) : 0;
+// Unemployment rate among verified respondents
+$verifiedUnemploymentRate = $verifiedLaborForce > 0 ? round(($verifiedNotEmployed / $verifiedLaborForce) * 100, 1) : 0;
+
+// Gap between self-reported and employer-verified values.
+// Underemployment and Not-in-Labor-Force have no employer-verified counterpart.
+$gapValues = [
+    $verifiedEmploymentRate - $employmentRate,
+    $verifiedAlignmentRate - $alignmentRate,
+    0,
+    $verifiedUnemploymentRate - $unemploymentRate,
+    0
+];
 
 // Sort program data by Employment Rate
 uasort($programData, function($a, $b) {
@@ -198,6 +246,57 @@ uasort($programData, function($a, $b) {
             </div>
         </div>
 
+        <!-- VERIFIED vs SELF-REPORTED COMPARISON -->
+        <div class="card" style="margin-top: 20px;">
+            <h3>Verified vs Self-Reported Comparison</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Metric</th>
+                        <th>Self-Reported</th>
+                        <th>Verified</th>
+                        <th>Gap (Verified - Self-Reported)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Employment Rate</td>
+                        <td><?= $employmentRate ?>%</td>
+                        <td><?= $verifiedEmploymentRate ?>%</td>
+                        <td><?= round($verifiedEmploymentRate - $employmentRate, 1) ?>%</td>
+                    </tr>
+                    <tr>
+                        <td>Job Alignment Rate</td>
+                        <td><?= $alignmentRate ?>%</td>
+                        <td><?= $verifiedAlignmentRate ?>%</td>
+                        <td><?= round($verifiedAlignmentRate - $alignmentRate, 1) ?>%</td>
+                    </tr>
+                    <tr>
+                        <td>Underemployment Rate</td>
+                        <td><?= $underemploymentRate ?>%</td>
+                        <td>n/a</td>
+                        <td>n/a</td>
+                    </tr>
+                    <tr>
+                        <td>Unemployment Rate</td>
+                        <td><?= $unemploymentRate ?>%</td>
+                        <td><?= $verifiedUnemploymentRate ?>%</td>
+                        <td><?= round($verifiedUnemploymentRate - $unemploymentRate, 1) ?>%</td>
+                    </tr>
+                    <tr>
+                        <td>Not in Labor Force Rate</td>
+                        <td><?= $furtherStudiesRate ?>%</td>
+                        <td>n/a</td>
+                        <td>n/a</td>
+                    </tr>
+                </tbody>
+            </table>
+            <p style="color: #888;">
+                Verified metrics are derived from employer feedback
+                (employment_status and is_aligned_to_program of confirmed records).
+            </p>
+        </div>
+
         <!-- BREAKDOWN BY PROGRAM -->
         <div class="card" style="margin-top: 20px;">
             <h3>Breakdown by Program</h3>
@@ -252,7 +351,7 @@ uasort($programData, function($a, $b) {
                         'Not in Labor Force'
                     ],
                     datasets: [{
-                        label: '<?= $filterYear ?> Statistics (%)',
+                        label: '<?= $filterYear ?> Self-Reported (%)',
                         data: [
                             <?= $employmentRate ?>,
                             <?= $alignmentRate ?>,
@@ -266,6 +365,21 @@ uasort($programData, function($a, $b) {
                         pointBorderColor: '#fff',
                         pointHoverBackgroundColor: '#fff',
                         pointHoverBorderColor: 'rgba(54, 162, 235, 1)'
+                    }, {
+                        label: 'Gap (Verified - Self-Reported)',
+                        data: [
+                            <?= $gapValues[0] ?>,
+                            <?= $gapValues[1] ?>,
+                            <?= $gapValues[2] ?>,
+                            <?= $gapValues[3] ?>,
+                            <?= $gapValues[4] ?>
+                        ],
+                        backgroundColor: 'rgba(255, 99, 132, 0.2)', // Light Red
+                        borderColor: 'rgba(255, 99, 132, 1)',       // Red
+                        pointBackgroundColor: 'rgba(255, 99, 132, 1)',
+                        pointBorderColor: '#fff',
+                        pointHoverBackgroundColor: '#fff',
+                        pointHoverBorderColor: 'rgba(255, 99, 132, 1)'
                     }]
                 },
                 options: {
@@ -276,7 +390,7 @@ uasort($programData, function($a, $b) {
                             angleLines: {
                                 display: true
                             },
-                            suggestedMin: 0,
+                            suggestedMin: -100,
                             suggestedMax: 100
                         }
                     },
