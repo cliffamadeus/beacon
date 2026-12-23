@@ -87,6 +87,10 @@ $underemploymentRate = $metrics['employed'] > 0 ? round(($metrics['underemployed
 // 5. Further Studies Rate (Placeholder: Assuming 10% of NILF are in further studies for this demo)
 $furtherStudiesRate = $totalSurveys > 0 ? round(($metrics['not_in_labor_force'] / $totalSurveys) * 100, 1) : 0; 
 
+// Tracer participation for the footer (share of all alumni
+// with a survey submitted in the selected year)
+$tracerParticipation = getTracerParticipationRate($pdo, $filterYear);
+
 // Sort program data by Employment Rate
 uasort($programData, function($a, $b) {
     $rateA = $a['total'] > 0 ? $a['employed'] / $a['total'] : 0;
@@ -131,7 +135,8 @@ uasort($programData, function($a, $b) {
         <a href="../index.php">Dashboard</a> |
         <a href="index.php">Alumni Registry</a> |
         <a href="employment-survey.php">Manage Surveys</a> |
-        <a href="employment-rating.php"><strong>Employment Ratings</strong></a>
+        <a href="employment-rating.php"><strong>Employment Ratings</strong></a> |
+        <a href="tracer-status.php">Tracer Status</a>
     </nav>
 
     <hr>
@@ -290,6 +295,9 @@ uasort($programData, function($a, $b) {
         </script>
         
     <?php endif; ?>
+
+    <hr style="margin-top: 24px;">
+    <p><strong>Tracer Participation:</strong> <?= $tracerParticipation['rate'] ?>% of alumni have responded in <?= $filterYear ?>. (<?= $tracerParticipation['responded'] ?> of <?= $tracerParticipation['total'] ?> alumni)</p>
 
 </body>
 </html>
