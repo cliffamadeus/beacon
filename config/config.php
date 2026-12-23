@@ -2,6 +2,7 @@
 session_start();
 
 require_once(__DIR__ . '/../functions/activity.php');
+require_once(__DIR__ . '/../functions/tracer.php');
 require_once(__DIR__ . '/../functions/auth.php');
 require_once(__DIR__ . '/../functions/redirect.php');
 require_once(__DIR__ . '/../functions/session.php');

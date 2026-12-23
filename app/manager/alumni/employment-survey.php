@@ -81,6 +81,9 @@ if ($section === 'edit' && $action === 'save' && $_SERVER['REQUEST_METHOD'] === 
             $_SESSION['alert'] = 'Employment survey created successfully.';
         }
 
+        // Record tracer participation for the submitted survey year
+        updateTracerOnSurveySubmission($pdo, $alumniId, $surveyYear, $_SESSION['user_id'], $_SESSION['user_email'] ?? null);
+
         $pdo->commit();
         logActivity($pdo, $_SESSION['user_id'], $_SESSION['user_email'] ?? null, 'manage-employment-survey', 'success');
         
@@ -184,6 +187,7 @@ if ($section === 'view' || $section === 'edit') {
         <a href="../index.php">Dashboard</a> |
         <a href="index.php">Alumni Registry</a> |
         <a href="employment-survey.php"><strong>Employment Surveys</strong></a> |
+        <a href="tracer-status.php">Tracer Status</a> |
         <a href="import.php">Import CSV</a>
     </nav>
 
