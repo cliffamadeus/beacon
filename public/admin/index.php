@@ -59,7 +59,7 @@ if ($section === 'activity-logs') {
 
     <h1>Welcome Admin</h1>
 
-    <form method="POST" action="../../auth/signout.php">
+    <form method="POST" action="../auth/signout.php">
         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(generateCsrfToken()) ?>" >
         <button type="submit"> Sign Out </button>
     </form>

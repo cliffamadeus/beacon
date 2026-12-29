@@ -1,6 +1,6 @@
 <?php
 
-require_once '../config/config.php';
+require_once '../../config/config.php';
 
 requireRole('user');
 
@@ -51,7 +51,7 @@ $feedbackList = $stmt->fetchAll();
 </head>
 <body>
 
-    <form method="POST" action="../../auth/signout.php">
+    <form method="POST" action="../auth/signout.php">
         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(generateCsrfToken()) ?>">
         <button type="submit">Sign Out</button>
     </form>
@@ -62,7 +62,7 @@ $feedbackList = $stmt->fetchAll();
 
     <nav>
         <a href="index.php">Dashboard</a> |
-        <a href="../../app/manager/index.php">Back to Manager Panel</a>
+        <a href="../manager/index.php">Back to Manager Panel</a>
     </nav>
 
     <hr>

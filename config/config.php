@@ -1,13 +1,13 @@
 <?php
 session_start();
 
-require_once(__DIR__ . '/../functions/activity.php');
-require_once(__DIR__ . '/../functions/tracer.php');
-require_once(__DIR__ . '/../functions/auth.php');
-require_once(__DIR__ . '/../functions/employer.php');
-require_once(__DIR__ . '/../functions/redirect.php');
-require_once(__DIR__ . '/../functions/session.php');
-require_once(__DIR__ . '/../functions/csrf.php');
+require_once(__DIR__ . '/../src/activity.php');
+require_once(__DIR__ . '/../src/tracer.php');
+require_once(__DIR__ . '/../src/auth.php');
+require_once(__DIR__ . '/../src/employer.php');
+require_once(__DIR__ . '/../src/redirect.php');
+require_once(__DIR__ . '/../src/session.php');
+require_once(__DIR__ . '/../src/csrf.php');
 
 define('BASE_URL','http://localhost/beacon');
 

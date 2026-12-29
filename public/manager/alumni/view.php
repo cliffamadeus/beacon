@@ -170,7 +170,7 @@ if (!$selected) {
 </head>
 <body>
 
-    <form method="POST" action="../../../auth/signout.php">
+    <form method="POST" action="../../auth/signout.php">
         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(generateCsrfToken()) ?>">
         <button type="submit">Sign Out</button>
     </form>
