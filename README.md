@@ -12,23 +12,52 @@ Beacon is a lightweight PHP application built around a modular structure with de
 - A supported database (MySQL/MariaDB or similar — see migration files)
 - A web server (Apache, Nginx, or PHP's built-in server)
 
+## Project Structure
+
+```text
+beacon/
+├── config/
+│   └── config.php          # App bootstrap, DB connection, and env loading
+├── database/               # SQL migration files (run in order)
+├── public/                 # Web root (point server here)
+│   ├── index.php           # Login entry point
+│   ├── admin/              # Admin dashboard & user management
+│   ├── alumni/             # Alumni dashboard & survey
+│   ├── auth/               # Password change & sign out
+│   ├── employer/           # Employer dashboard & feedback
+│   ├── manager/            # Manager panel (alumni & employer views)
+│   └── user/               # Default user dashboard
+├── samples/
+│   └── alumni.csv          # Sample CSV for alumni import
+├── src/                    # Shared helper functions
+├── .env.sample
+├── composer.json
+└── README.md
+```
+
 ## Installation
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/cliffamadeus/blitz.git
-   cd blitz
+   git clone https://github.com/cliffamadeus/beacon.git
+   cd beacon
    ```
 
-2. **Configure the application**
-   - Update the files in `config/` with your database credentials and environment settings.
-
-3. **Run database migrations**
-   - Apply the SQL files in `database/` in order (e.g., `000_initial_schema`) to set up the schema.
-
-4. **Start the application**
+2. **Install dependencies**
    ```bash
-   php -S localhost:8000
+   composer install
+   ```
+
+3. **Configure the application**
+   - Copy `.env.sample` to `.env` and fill in your database credentials.
+   - Update `BASE_URL` in `config/config.php` if needed (e.g. `http://localhost:8000` for PHP's built-in server).
+
+4. **Run database migrations**
+   - Apply the SQL files in `database/` in order (starting from `000_initial_schema.sql`) to set up the schema.
+
+5. **Start the application**
+   ```bash
+   php -S localhost:8000 -t public
    ```
    Then navigate to `http://localhost:8000` in your browser.
 

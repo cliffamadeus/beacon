@@ -1,5 +1,5 @@
 <?php
-require_once '../config/config.php';
+require_once '../../config/config.php';
 
 requireRole('user'); 
 requireCsrfToken();
@@ -193,7 +193,7 @@ $valTitle    = $existingSurvey['job_title'] ?? '';
 </head>
 <body>
 
-    <form method="POST" action="../../auth/signout.php" style="float: right;">
+    <form method="POST" action="../auth/signout.php" style="float: right;">
         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(generateCsrfToken()) ?>">
         <button type="submit">Sign Out</button>
     </form>

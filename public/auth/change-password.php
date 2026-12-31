@@ -1,5 +1,5 @@
 <?php
-require_once '../config/config.php';
+require_once '../../config/config.php';
 
 // Must be logged in, but not necessarily past the first-time gate
 if (!isset($_SESSION['user_id'])) {
@@ -9,7 +9,7 @@ if (!isset($_SESSION['user_id'])) {
 
 // If they don't need to change the password, send them into the app
 if (!mustChangePassword($pdo)) {
-    header('Location: ' . BASE_URL . '/app/' . $_SESSION['user_role'] . '/index.php');
+    header('Location: ' . BASE_URL . '/' . $_SESSION['user_role'] . '/index.php');
     exit;
 }
 
@@ -78,7 +78,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             // ✅ Flash success message for the next page
             $_SESSION['alert'] = 'Password changed successfully. Welcome aboard!';
 
-            header('Location: ' . BASE_URL . '/app/' . $_SESSION['user_role'] . '/index.php');
+            header('Location: ' . BASE_URL . '/' . $_SESSION['user_role'] . '/index.php');
             exit;
         }
     }
